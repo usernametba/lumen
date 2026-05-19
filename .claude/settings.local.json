@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C D:\\\\programsx\\\\observer-tests rev-parse --is-inside-work-tree)",
+      "Bash(git -C D:\\\\programsx\\\\observer-tests rev-parse --show-toplevel)",
+      "Bash(git -C D:\\\\programsx\\\\observer-tests branch --show-current)"
+    ]
+  }
+}
