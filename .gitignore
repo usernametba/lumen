@@ -8,3 +8,9 @@ dist
 
 # experiment artifacts (kept local, excluded from public repo)
 codex-model-effort-evaluation.md
+
+# editor + local tooling
+.claude/
+
+# scratch / debugging artifacts
+tmp/

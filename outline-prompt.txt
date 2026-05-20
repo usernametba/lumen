@@ -1,0 +1,98 @@
+Build an "Outline" panel that shows the headings of the current note and lets the user jump to them by clicking. This is for a local-first React + TipTap notes app called Lumen.
+
+═══════════════════════════════════════════════════════════════════
+USER-VISIBLE REQUIREMENTS
+═══════════════════════════════════════════════════════════════════
+
+1. A new right-rail panel appears alongside the editor, ~220px wide,
+   styled with the existing `glass` utility so it matches the rest of
+   the UI. It lives inside EditorPane.tsx as a sibling of the scrollable
+   editor area.
+
+2. The panel lists every h1/h2/h3 in the current note, indented by
+   level (h1 flush left, h2 +12px, h3 +24px). Heading text is truncated
+   with ellipsis at one line.
+
+3. Clicking a heading entry scrolls the editor so that heading is at
+   the top of the viewport, smoothly. Use the TipTap editor's
+   `view.coordsAtPos()` to find the scroll target; do NOT use anchor
+   links or DOM querySelector by text.
+
+4. As the user scrolls the editor, the entry corresponding to the
+   "current" heading (the last one above the top of the viewport) is
+   highlighted with the existing `--selected` background token and
+   `--color-accent-soft` text color.
+
+5. Typing in the editor updates the outline within ~200ms (debounced).
+
+6. If the note has no headings, the panel shows the muted text
+   "No headings yet — add one with /h1, /h2, or /h3" using
+   `var(--fg-subtle)`.
+
+7. The panel can be toggled with a new keyboard shortcut: Mod+Shift+O.
+   When toggled off, it hides and the editor pane reclaims the width.
+
+8. The toggle state persists across reloads via the existing
+   `getMeta`/`setMeta` Dexie helpers in src/db/db.ts.
+
+9. Add a small icon button (use `List` from lucide-react) to the
+   EditorPane header — next to the existing History button — that
+   toggles the panel. Show a tooltip "Outline (⌘⇧O / Ctrl+Shift+O)".
+
+10. The shortcut must also appear in src/lib/shortcuts.ts so it shows
+    up in the SettingsDialog and ShortcutsDialog cheatsheets. Use the
+    "View" group.
+
+═══════════════════════════════════════════════════════════════════
+IMPLEMENTATION NOTES
+═══════════════════════════════════════════════════════════════════
+
+- Create src/components/editor/OutlinePanel.tsx for the panel.
+- Extract a helper `extractHeadings(editor)` somewhere sensible
+  (e.g. src/lib/outline.ts) that returns
+  `{ id: string; level: 1|2|3; text: string; pos: number }[]`. Walk
+  the doc with `editor.state.doc.descendants` — do NOT JSON-walk
+  contentJSON, you need ProseMirror positions for scrolling.
+- The OutlinePanel takes the TipTap `editor` instance as a prop.
+  EditorPane already has access to it indirectly via the Editor
+  component; lift the editor instance out of Editor.tsx by accepting
+  an optional `onReady?: (editor: Editor) => void` callback prop
+  there, and have EditorPane hold the editor in state. Do not break
+  the existing remount-on-noteId behavior.
+- Use a `useEffect` that subscribes to the editor's `update` and
+  `transaction` events to refresh the outline list (debounced 200ms
+  via the existing useDebouncedCallback hook).
+- Scroll-spy: attach a passive scroll listener to the editor's
+  scroll container (the existing `flex-1 overflow-y-auto` div in
+  EditorPane). Use `getBoundingClientRect` on heading DOM nodes
+  retrieved via `editor.view.nodeDOM(pos)`. Throttle with
+  requestAnimationFrame, not setTimeout.
+- Add a `outlineOpen: boolean` field to uiStore.ts alongside the
+  other dialog flags, with `setOutlineOpen` and persistence to the
+  `meta` table under key `"outlineOpen"`. Hydrate in `hydrate()`,
+  default true.
+- Wire Mod+Shift+O in src/hooks/useShortcuts.ts following the same
+  pattern as Mod+Shift+D.
+- Use AnimatePresence + framer-motion to slide the panel in/out,
+  mirroring how Shell.tsx animates the sidebar collapse.
+
+═══════════════════════════════════════════════════════════════════
+EXPLICITLY OUT OF SCOPE — do not do these
+═══════════════════════════════════════════════════════════════════
+
+- No drag-to-reorder headings (would mutate the doc — too risky).
+- No outline on the welcome screen / empty editor — only when a note
+  is active.
+- No nested collapsing of outline sections.
+- No table of contents in exported markdown/HTML.
+- No changes to the IndexedDB schema beyond using `meta` as above.
+- No new npm dependencies.
+
+═══════════════════════════════════════════════════════════════════
+VERIFY BEFORE FINISHING
+═══════════════════════════════════════════════════════════════════
+
+- `npm run typecheck` passes.
+- `npm run build` succeeds.
+- Run `npm run dev`, open localhost:5173 (or whatever port Vite picks),
+  and manually verify all 10 user-visible requirements above.
