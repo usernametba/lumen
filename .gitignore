@@ -5,3 +5,6 @@ dist
 *.log
 .env
 .env.local
+
+# experiment artifacts (kept local, excluded from public repo)
+codex-model-effort-evaluation.md
